@@ -1,6 +1,9 @@
 # Brief
 
-This repo contains blockspan service and frontend of the Op-Energy.
+This repo contains blockspan service of the Op-Energy. The frontend is not
+in this repo anymore: the legacy Angular frontend is maintained in
+https://github.com/op-energy-foundation/op-energy-frontend ; the MVP React
+frontend lives in https://github.com/op-energy-foundation/op-energy-mvp .
 
 Historically, `op-energy` consists from 2 repos: `op-energy-blockspan-service`
 (initial one) and `op-energy` (which was private until some point of time). Be
@@ -19,12 +22,13 @@ We use nix package manager for deployment. Our primary target is NixOS, but you 
 
 As NixOS is our primary target, you just need to:
 
-1. clone op-energy blockspan service repo:
+1. clone op-energy blockspan service and frontend repos (the example config below imports the frontend module from the frontend repo):
 
 ```
 sudo -i
 mkdir -p /etc/nixos/overlays
 git clone https://github.com/op-energy-foundation/op-energy-blockspan-service --recursive /etc/nixos/overlays/op-energy-blockspan-service
+git clone https://github.com/op-energy-foundation/op-energy-frontend /etc/nixos/overlays/op-energy-frontend
 ```
 
 2. generate random secrets with
@@ -46,6 +50,7 @@ args@{ pkgs
 , config
 , GIT_COMMIT_HASH ? ""
 , OP_ENERGY_REPO_LOCATION ? /etc/nixos/.git/modules/overlays/op-energy/modules/oe-blockspan-service
+, OP_ENERGY_FRONTEND_REPO_LOCATION ? /etc/nixos/.git/modules/overlays/op-energy-frontend
 , OP_ENERGY_ACCOUNT_REPO_LOCATION ? /etc/nixos/.git/modules/overlays/op-energy
   # import psk from out-of-git file
 , bitcoind-mainnet-rpc-pskhmac ? builtins.readFile ( "/etc/nixos/private/bitcoind-mainnet-rpc-pskhmac.txt")
@@ -68,7 +73,7 @@ let
         printf $HASH > $out
       ''
     );
-  opEnergyFrontendModule = import ./overlays/op-energy-blockspan-service/frontend/module-frontend.nix { GIT_COMMIT_HASH = GIT_COMMIT_HASH OP_ENERGY_REPO_LOCATION; };
+  opEnergyFrontendModule = import ./overlays/op-energy-frontend/frontend/module-frontend.nix { GIT_COMMIT_HASH = GIT_COMMIT_HASH OP_ENERGY_FRONTEND_REPO_LOCATION; };
   opEnergyBackendModule = import ./overlays/op-energy-blockspan-service/op-energy-backend/module-backend.nix { GIT_COMMIT_HASH = GIT_COMMIT_HASH OP_ENERGY_REPO_LOCATION; };
 in
 {
@@ -151,24 +156,24 @@ Navigate to https://nixos.org/download/#nix-install-linux and follow steps to se
 
 ### when you have Nix installed (non NixOS)
 
-We provide 3 services at the moment:
-1. blockspan-service;
-2. frontend;
+This repo builds one service: blockspan-service. The frontend is built from
+its own repo: https://github.com/op-energy-foundation/op-energy-frontend .
 
 #### building blockspan + frontend service
 
-clone repo with
+clone repos with
 
 ```
 git clone https://github.com/op-energy-foundation/op-energy-blockspan-service
+git clone https://github.com/op-energy-foundation/op-energy-frontend
 ```
 then build with `nix-build`:
 
 ```
-cd op-energy-blockspan-service/frontend
+cd op-energy-frontend/frontend
 nix-build default.nix -A op-energy-frontend
 
-cd ../op-energy-backend
+cd ../../op-energy-blockspan-service/op-energy-backend
 nix-build default.nix
 ```
 
@@ -179,7 +184,7 @@ both folders will have symlink called `result`, which contain compiled binaries
 You will need to:
 1. install Postgres SQL DBMS yourself, setup ;
 2. install bitcoind / acquire login/pass to connect to one;
-3. install nginx, setup it to site work dir to `$blockspan-repo-dir/frontend/result/`;
+3. install nginx, setup it to site work dir to `$frontend-repo-dir/frontend/result/` (from the `op-energy-frontend` repo build);
 4. create systemd unit files for blockspan service with binaries from `$blockspan-repo-dir/op-energy-backend/result/bin`. For expected arguments, check for systemd units templates:
    - `$op-energy-repo/oe-account-service/op-energy-account-service/module-backend.nix`
 
@@ -187,7 +192,7 @@ You will need to:
 
 ## Frontend
 
-The easist and expected way to use op-energy is by using frontend, which will starts from a main menu with list of different components
+The easist and expected way to use op-energy is by using frontend, which will starts from a main menu with list of different components. This frontend is maintained in https://github.com/op-energy-foundation/op-energy-frontend .
 
 ## API
 
